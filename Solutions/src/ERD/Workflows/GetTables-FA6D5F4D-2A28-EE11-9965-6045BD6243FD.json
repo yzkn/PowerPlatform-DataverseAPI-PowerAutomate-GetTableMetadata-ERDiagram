@@ -1,0 +1,180 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_erd_dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "impersonation": {
+          "source": "invoker"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "ERD PlantUML サーバーの URL (ya_erd_plantumlurl)": {
+          "defaultValue": "なし",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ya_erd_plantumlurl",
+            "description": "図を表示する PlantUML サーバーの URL (https:// で始まるもの)。例: https://plantuml.example.com/plantuml 。「なし」にすると、図の文字をアプリの外に送らない"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "GetTablesの取得": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "テーブルの定義の名前": {
+              "runAfter": {},
+              "type": "Compose",
+              "inputs": "EntityDefinitions",
+              "description": "「行を一覧にする」に直接書くと保存できないため、ここで指定する"
+            },
+            "定義を取得する": {
+              "runAfter": {
+                "テーブルの定義の名前": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "@outputs('テーブルの定義の名前')",
+                  "$select": "LogicalName,DisplayName,IsCustomEntity"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          }
+        },
+        "結果を返す": {
+          "runAfter": {
+            "GetTablesの取得": [
+              "Succeeded"
+            ]
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "tables": "@{string(outputs('定義を取得する')?['body/value'])}",
+              "plantumlurl": "@parameters('ERD PlantUML サーバーの URL (ya_erd_plantumlurl)')",
+              "message": ""
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "tables": {
+                  "title": "tables",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "plantumlurl": {
+                  "title": "plantumlurl",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "message": {
+                  "title": "message",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "失敗を返す": {
+          "runAfter": {
+            "GetTablesの取得": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "tables": "",
+              "plantumlurl": "",
+              "message": "テーブルの一覧を取得できませんでした。Dataverse の接続と、セキュリティ ロールを確認してください。"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "tables": {
+                  "title": "tables",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "plantumlurl": {
+                  "title": "plantumlurl",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "message": {
+                  "title": "message",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "失敗で終了する": {
+          "runAfter": {
+            "失敗を返す": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "message": "テーブルの一覧を取得できませんでした。Dataverse の接続と、セキュリティ ロールを確認してください。"
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

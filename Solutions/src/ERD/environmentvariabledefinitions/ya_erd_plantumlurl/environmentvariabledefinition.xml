@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="ya_erd_plantumlurl">
+  <defaultvalue>なし</defaultvalue>
+  <description default="図を表示する PlantUML サーバーの URL (https:// で始まるもの)。例: https://plantuml.example.com/plantuml 。「なし」にすると、図の文字をアプリの外に送らない">
+    <label description="図を表示する PlantUML サーバーの URL (https:// で始まるもの)。例: https://plantuml.example.com/plantuml 。「なし」にすると、図の文字をアプリの外に送らない" languagecode="1041" />
+  </description>
+  <displayname default="ERD PlantUML サーバーの URL">
+    <label description="ERD PlantUML サーバーの URL" languagecode="1041" />
+  </displayname>
+  <introducedversion>1.1.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

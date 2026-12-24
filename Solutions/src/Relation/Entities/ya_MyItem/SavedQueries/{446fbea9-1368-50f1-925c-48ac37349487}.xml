@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>0</isdefault>
+    <savedqueryid>{446fbea9-1368-50f1-925c-48ac37349487}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="ya_name" select="1" icon="1" preview="1">
+        <row name="result" id="ya_myitemid">
+          <cell name="ya_name" width="220" />
+          <cell name="ya_category" width="140" />
+          <cell name="ya_approvalstatus" width="130" />
+          <cell name="ya_amount" width="100" />
+          <cell name="ownerid" width="140" />
+          <cell name="modifiedon" width="140" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="ya_myitem">
+          <attribute name="ya_myitemid" />
+          <attribute name="ya_name" />
+          <attribute name="ya_category" />
+          <attribute name="ya_approvalstatus" />
+          <attribute name="ya_amount" />
+          <attribute name="ownerid" />
+          <attribute name="modifiedon" />
+          <order attribute="ya_name" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+            <condition attribute="ya_approvalstatus" operator="in">
+              <value>128240000</value>
+              <value>128240003</value>
+            </condition>
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.1.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="下書き・差し戻しのMyItems" languagecode="1041" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

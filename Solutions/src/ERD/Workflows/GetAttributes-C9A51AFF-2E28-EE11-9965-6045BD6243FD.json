@@ -1,0 +1,196 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_erd_dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "impersonation": {
+          "source": "invoker"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "LogicalName",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "テーブルの論理名。コンマで区切ると、まとめて取得する",
+                  "x-ms-content-hint": "TEXT"
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "GetAttributesの取得": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "テーブルの定義の名前": {
+              "runAfter": {},
+              "type": "Compose",
+              "inputs": "EntityDefinitions",
+              "description": "「行を一覧にする」に直接書くと保存できないため、ここで指定する"
+            },
+            "論理名の一覧": {
+              "runAfter": {
+                "テーブルの定義の名前": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@split(replace(toLower(triggerBody()?['text']), ' ', ''), ',')",
+                "where": "@not(empty(item()))"
+              }
+            },
+            "条件": {
+              "runAfter": {
+                "論理名の一覧": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Select",
+              "inputs": {
+                "from": "@body('論理名の一覧')",
+                "select": "@concat('LogicalName eq ''', replace(item(), '''', ''''''), '''')"
+              }
+            },
+            "定義を取得する": {
+              "runAfter": {
+                "条件": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "@outputs('テーブルの定義の名前')",
+                  "$select": "LogicalName",
+                  "$filter": "@if(empty(body('条件')), 'LogicalName eq ''''', join(body('条件'), ' or '))",
+                  "$expand": "Attributes($select=LogicalName,DisplayName,AttributeType,AttributeOf,IsCustomAttribute,IsPrimaryId,IsPrimaryName)"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          }
+        },
+        "結果を返す": {
+          "runAfter": {
+            "GetAttributesの取得": [
+              "Succeeded"
+            ]
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "attributes": "@{string(outputs('定義を取得する')?['body/value'])}",
+              "message": ""
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "attributes": {
+                  "title": "attributes",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "message": {
+                  "title": "message",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "失敗を返す": {
+          "runAfter": {
+            "GetAttributesの取得": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "attributes": "",
+              "message": "テーブルの列を取得できませんでした。もう一度試してください。"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "attributes": {
+                  "title": "attributes",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "message": {
+                  "title": "message",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "失敗で終了する": {
+          "runAfter": {
+            "失敗を返す": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "message": "テーブルの列を取得できませんでした。もう一度試してください。"
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
